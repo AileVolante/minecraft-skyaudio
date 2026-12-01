@@ -1,0 +1,51 @@
+plugins {
+    // 26.x 是非混淆版本，必须用非 remap 插件；1.21.11 及更早才用 fabric-loom-remap
+    id 'net.fabricmc.fabric-loom' version '1.18-SNAPSHOT'
+    id 'java'
+}
+
+version = '0.1.6'
+group = 'skyaudio'
+
+// 26.3 需要 Java 25
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+// 注意：26.x 绝对不能加 mappings 行——jar 已是 Mojang 原名，且 Mojang 未发布 26.3 映射文件
+// 加了 officialMojangMappings() 会报 "Failed to find official mojang mappings"
+dependencies {
+    minecraft "com.mojang:minecraft:26.3"
+
+    implementation "net.fabricmc:fabric-loader:0.20.1"
+
+    // Fabric API：26.3 对应版本，构建时若解析失败去 maven.fabricmc.net 查最新 +26.3
+    // 本 mod 只用 Mixin，不强依赖 Fabric API，但保留以便后续扩展事件
+    // implementation "net.fabricmc.fabric-api:fabric-api:0.XXX.0+26.3"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+// LICENSE / COPYING：仓库根各有一份给 GitHub 识别，sky-audio-mod 目录内再放一份，
+// 这样这个子目录可以独立构建、独立分发，不必依赖上级目录结构。
+// 写成 '../LICENSE' 在单独下载 mod 目录时会找不到文件，且 Gradle 静默跳过、jar 里就没许可证了。
+// LGPL-3.0 只写"附加许可"，完整条款来自 GPL-3.0，两份必须一起分发。
+tasks.withType(Jar).configureEach {
+    from('LICENSE') {
+        rename { "${it}_${project.name}" }
+    }
+    from('COPYING') {
+        rename { "${it}_${project.name}" }
+    }
+}

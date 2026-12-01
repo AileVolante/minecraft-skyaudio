@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "skyaudio.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SoundEngineMixin",
+    "MinecraftTickMixin"
+  ],
+  "injectors": {},
+  "minVersion": "0.8"
+}

@@ -1,0 +1,9 @@
+耳听八方 Sky Audio · Windows 候选测试版
+
+本包适用于 Minecraft Java 26.3、Fabric Loader 0.20.1 和 Windows 空间音频。使用现有游戏资源，声音资源目录默认为 %APPDATA%\.minecraft\assets。先在 Windows 选择支持的空间音频输出。
+
+安装 Python 3.11 和 FFmpeg。请确认 py -V 能显示 Python 3 版本，并确认 ffmpeg -version 可用；桥接器也支持 Shutter Encoder 自带的 FFmpeg。没有 py 命令时，在下方配置里将 bridgePython 改为 python.exe 的完整路径。
+
+关闭游戏。更新安装时先把旧的 Sky Audio JAR、config/skyaudio.properties 和 sky-audio-native 文件夹移到备份目录，再将 ZIP 中的 mods、config、sky-audio-native 合并到启动器为该实例指定的游戏目录。保留其他模组和存档。
+
+用 Fabric 启动游戏，进入单人世界。游戏目录 sky-audio-native/bridge_game.log 应出现 Atmos stream started；活动音效会有播放记录。没有匹配的空间音频设备时请检查 Windows 输出设置。

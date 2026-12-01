@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "skyaudio",
+  "version": "${version}",
+  "name": "耳听八方 Sky Audio",
+  "icon": "assets/skyaudio/icon.png",
+  "description": "把每个音效作为独立的 Windows Spatial Audio 动态对象放到真实 3D 坐标上，在物理 Atmos 系统上得到真正的天空声道定位。",
+  "authors": [
+    "AileVolante"
+  ],
+  "contact": {
+    "sources": "https://github.com/AileVolante/minecraft-skyaudio",
+    "issues": "https://github.com/AileVolante/minecraft-skyaudio/issues"
+  },
+  "license": "LGPL-3.0-only",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "skyaudio.SkyAudioMod"
+    ]
+  },
+  "mixins": [
+    "skyaudio.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3"
+  }
+}
