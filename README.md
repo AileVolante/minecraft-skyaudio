@@ -9,6 +9,7 @@
   <img src="assets/badges/fabric.svg" alt="Fabric Loader 0.20.1">
   <img src="assets/badges/windows.svg" alt="Windows Spatial Audio">
   <a href="LICENSE"><img src="assets/badges/license.svg" alt="LGPL-3.0-only"></a>
+  <a href="https://www.curseforge.com/minecraft/mc-mods/sky-audio"><img src="assets/badges/curseforge.svg" alt="CurseForge · Sky Audio 项目主页"></a>
   <img src="assets/badges/qq.svg" alt="QQ 群 141401568">
 </p>
 
