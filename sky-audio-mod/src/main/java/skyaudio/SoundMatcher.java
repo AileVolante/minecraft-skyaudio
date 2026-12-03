@@ -46,6 +46,20 @@ public final class SoundMatcher {
         "music.", "music_disc.", "/music/", "records/"
     };
 
+    // Match the event owner, so a parrot imitating another mob stays at the parrot.
+    private static final java.util.Set<String> AIRBORNE_MOBS = java.util.Set.of(
+        "allay", "bat", "bee", "blaze", "ender_dragon", "ghast", "ghastling",
+        "happy_ghast", "parrot", "phantom", "vex", "wither", "breeze",
+        "chicken", "baby_chicken", "chicken_picky"
+    );
+
+    static boolean isAirborneMobEvent(String id) {
+        String prefix = "minecraft:entity.";
+        if (!id.startsWith(prefix)) return false;
+        int end = id.indexOf('.', prefix.length());
+        return end > prefix.length() && AIRBORNE_MOBS.contains(id.substring(prefix.length(), end));
+    }
+
     private SoundMatcher() { }
 
     /** 旧模式（抬 Y hack）：受 enabled 总开关控制 */
@@ -87,6 +101,7 @@ public final class SoundMatcher {
 
         // 怪物：前缀 + 后缀组合
         if (cfg.liftMobs) {
+            if (isAirborneMobEvent(eventId) || soundId.contains("entity/bat/")) return true;
             boolean isMob = containsAny(eventId, soundId, MOB_PREFIX);
             if (isMob && containsAny(eventId, soundId, MOB_SUFFIX)) return true;
         }

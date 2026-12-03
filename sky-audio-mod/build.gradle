@@ -4,7 +4,7 @@ plugins {
     id 'java'
 }
 
-version = '0.1.6'
+version = '0.1.6-rc1-hotfix.1'
 group = 'skyaudio'
 
 // 26.3 需要 Java 25

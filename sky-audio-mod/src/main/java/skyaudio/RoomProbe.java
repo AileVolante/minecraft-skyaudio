@@ -56,6 +56,7 @@ public final class RoomProbe {
      * 可见淋雨面占比 0..1：0=四周全是雨淋不到的墙，1=旷野。
      * 这是雨声强度的物理依据，不是"头顶能不能见天"那种代理量。
      */
+    private static Vec3 rainDirection = new Vec3(0, 1, 0);
     private static float envRain = 0.50f;
 
     private static int tickCount;
@@ -104,7 +105,7 @@ public final class RoomProbe {
         }
         float ms = (System.nanoTime() - t0) / 1e6f;
 
-        AtmosEventSender.sendEnv(envT60, envCut, envMfp, envOpen, envRain);
+        AtmosEventSender.sendEnv(envT60, envCut, envMfp, envOpen, envRain, rainDirection);
 
         long now = System.currentTimeMillis();
         if (cfg.emitterDebugLog && now - lastLog > 4000) {
@@ -255,7 +256,10 @@ public final class RoomProbe {
      */
     private static float rainSurfaceGain(ClientLevel lvl, LocalPlayer p) {
         Vec3 eye = p.getEyePosition();
-        int wet = 0;
+        final int radius = 4;
+        BlockPos origin = BlockPos.containing(eye);
+        double wet = 0;
+        Vec3 directionSum = Vec3.ZERO;
         for (int i = 0; i < RAIN_RAYS; i++) {
             // 同一套 Fibonacci 球面：均匀、确定，站着不动读数不抖
             double u = 1.0 - 2.0 * (i + 0.5) / RAIN_RAYS;
@@ -271,9 +275,47 @@ public final class RoomProbe {
             BlockPos surface = hr.getBlockPos();
             // 高度图指向最上层挡雨方块上方的第一格。石块内部的天空光通常为零。
             if (surface.getY() + 1 < lvl.getHeight(Heightmap.Types.MOTION_BLOCKING, surface)) continue;
+            if (Math.abs(surface.getX() - origin.getX()) <= radius
+                    && Math.abs(surface.getZ() - origin.getZ()) <= radius
+                    && Math.abs(surface.getY() + 1 - eye.y) <= radius) continue;
             wet++;
+            directionSum = directionSum.add(r * Math.cos(th), u, r * Math.sin(th));
+        }
+        // Integrate nearby exposed cells directly so a single tile cannot fall between rays.
+        for (int x = origin.getX() - radius; x <= origin.getX() + radius; x++) {
+            for (int z = origin.getZ() - radius; z <= origin.getZ() + radius; z++) {
+                int top = lvl.getHeight(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
+                if (Math.abs(top - eye.y) > radius || top - 1 >= eye.y) continue;
+                Vec3 above = new Vec3(x + 0.5, top + 0.001, z + 0.5);
+                BlockHitResult face = lvl.clip(new ClipContext(above, above.add(0, -1.001, 0),
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
+                if (face.getType() != HitResult.Type.BLOCK || face.getLocation().y >= eye.y) continue;
+                Vec3 end = face.getLocation().add(0, -0.001, 0);
+                BlockHitResult hit = lvl.clip(new ClipContext(eye, end,
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
+                if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP
+                        || !hit.getBlockPos().equals(new BlockPos(x, top - 1, z))) continue;
+                Vec3 delta = hit.getLocation().subtract(eye);
+                double distance = delta.length();
+                if (distance < 0.001) continue;
+                double weight = Math.min(1.0, -delta.y / (distance * distance * distance))
+                        * RAIN_RAYS / (4.0 * Math.PI);
+                wet += weight;
+                directionSum = directionSum.add(delta.scale(weight / distance));
+            }
         }
         // 理想值 = 下半球全部命中（RAIN_RAYS/2）
+        if (wet > 0) {
+            Vec3 mean = directionSum.scale(1.0 / wet);
+            double yaw = Math.toRadians(p.getYRot());
+            double pitch = Math.toRadians(p.getXRot());
+            double right = -mean.x * Math.cos(yaw) - mean.z * Math.sin(yaw);
+            double back = mean.x * Math.sin(yaw) - mean.z * Math.cos(yaw);
+            rainDirection = new Vec3(right, mean.y * Math.cos(pitch) - back * Math.sin(pitch),
+                    back * Math.cos(pitch) + mean.y * Math.sin(pitch));
+        } else {
+            rainDirection = new Vec3(0, 1, 0);
+        }
         return (float) clamp(wet / (RAIN_RAYS * 0.5), 0.0, 1.0);
     }
 

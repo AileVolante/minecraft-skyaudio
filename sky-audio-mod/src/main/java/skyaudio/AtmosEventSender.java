@@ -192,6 +192,8 @@ public final class AtmosEventSender {
             String eventId = "";
             Identifier eid = inst.getIdentifier();
             if (eid != null) eventId = eid.toString();
+            // The roof-rain distance curve uses vertical separation in world coordinates.
+            if (player != null && eventId.endsWith("weather.rain.above")) ry = wy - player.getEyeY();
 
             // relative 标记（第 11 段，仅诊断用：正常路径已在 Mixin 里挡掉 relative 音效）
             boolean relative = false;
@@ -262,11 +264,12 @@ public final class AtmosEventSender {
      * 两者速率与生命周期都不同（音效随时来，房间 5 Hz 稳态刷新）。
      * 混在一条里会让解析分支变脏，也容易在丢包时把房间状态带到错误的音效上。
      */
-    public static void sendEnv(float t60, float cutoff, float mfp, float open, float rain) {
+    public static void sendEnv(float t60, float cutoff, float mfp, float open, float rain, net.minecraft.world.phys.Vec3 direction) {
         if (!enabled || socket == null) return;
         try {
             String line = String.format(java.util.Locale.ROOT,
-                "SKYA_ENV|%.2f|%.0f|%.1f|%.2f|%.2f\n", t60, cutoff, mfp, open, rain);
+                "SKYA_ENV|%.2f|%.0f|%.1f|%.2f|%.5f|%.3f|%.3f|%.3f\n",
+                t60, cutoff, mfp, open, rain, direction.x, direction.y, direction.z);
             byte[] buf = line.getBytes(StandardCharsets.US_ASCII);
             synchronized (AtmosEventSender.class) {
                 socket.send(new DatagramPacket(buf, buf.length, target, port));
@@ -324,7 +327,10 @@ public final class AtmosEventSender {
         // 投影到右向量 / 前向量，再转成 Atmos (x=右, z=后=-前)
         double rx = -(dx * cos + dz * sin);
         double rz = dx * sin - dz * cos;          // = -dot(前)
-        return new double[] { rx, dy, rz };
+        double pitch = Math.toRadians(player.getXRot());
+        double up = dy * Math.cos(pitch) - rz * Math.sin(pitch);
+        double back = rz * Math.cos(pitch) + dy * Math.sin(pitch);
+        return new double[] { rx, up, back };
     }
 
     /** 眼睛到水面的距离（格）；不在水下返回 0。见 send() 里关于 getFluidHeight 的说明。 */

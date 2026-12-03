@@ -14,10 +14,10 @@ with ZipFile(args.jar) as jar:
         parser.error("Expected the Sky Audio mod")
     version = metadata["version"]
 
-target = args.jar.parent / f"sky-audio-windows-{version}-rc1.zip"
+target = args.jar.parent / f"sky-audio-windows-{version}.zip"
 with ZipFile(target, "w", ZIP_DEFLATED) as bundle:
     bundle.write(args.jar, f"mods/sky-audio-mod-{version}.jar")
-    for module in ("atmos_bridge", "atmos_renderer", "atmos_reverb", "mc_sound_provider"):
+    for module in ("atmos_bridge", "atmos_renderer", "atmos_reverb", "mc_sound_provider", "speaker_meter", "channel_monitor"):
         bundle.write(root / "sky-audio-native" / f"{module}.py", f"sky-audio-native/{module}.py")
     bundle.writestr("config/skyaudio.properties",
                     "emitAtmosEvents=true\nautoStartBridge=true\nbridgePython=py\n"

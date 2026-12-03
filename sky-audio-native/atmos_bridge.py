@@ -20,6 +20,7 @@ changelog: 见仓库根 CHANGELOG.md
   python atmos_bridge.py --port 39731 --dyn 16 --verbose
 """
 import argparse
+import json
 import atexit
 import ctypes
 import math
@@ -196,6 +197,7 @@ class Bridge:
         # ---- 几何驱动（mod 侧 SKYA_ENV 报文）----
         self.probe_on = probe    # False: 忽略探针，只用手动房间预设
         self.env = None          # (t60, cutoff, mfp, open)
+        self.rain_position = (0.0, 2.0, 0.0)
         self.env_rain = None      # 可见淋雨面占比 0..1（None=老版 mod 没这字段）
         self.env_t = 0.0         # 最近一次收到的时间戳（monotonic）
         self.env_send_mult = 1.0 # 开阔度 -> 送进混响的干声比例
@@ -282,8 +284,18 @@ class Bridge:
         self.renderer = None
         self.frames = 0          # 本桥接器实际渲染帧数
         self.output_meter = None
+        self.meter_client = None
+        self.gui_meter = OutputMeter(self.send_meter, RATE // 8)
 
     # ---------- UDP ----------
+    def send_meter(self, tracks):
+        client = self.meter_client
+        if client:
+            try:
+                self.udp.sendto(json.dumps(tracks).encode(), client[0])
+            except OSError:
+                pass
+
     def udp_loop(self):
         self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.udp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -302,6 +314,10 @@ class Bridge:
             self.stats["recv"] += 1
             try:
                 line = bytes(buf[:n]).decode("utf-8", "replace").strip()
+                if line == "SKYA_METER" and addr[0] == "127.0.0.1":
+                    self.meter_client = (addr, time.monotonic() + 3)
+                    self.stats["recv"] -= 1
+                    continue
                 if line == "SKYA_PING":
                     # 存活探测：mod 每 2s 发一次，立刻回 PONG。
                     # 这是"桥接器挂了就别静音原声"的判据——UDP 单向发送在
@@ -326,6 +342,11 @@ class Bridge:
                                         float(f[3]), float(f[4]))
                             # 老版本 mod 不带第 6 字段：置 None，雨声退回纯事件驱动
                             self.env_rain = float(f[5]) if len(f) >= 6 else None
+                            if len(f) >= 9:
+                                self.rain_position = tuple(2 * max(-1., min(1., float(v))) for v in f[6:9])
+                            else:
+                                pan = max(-1., min(1., float(f[6]))) if len(f) >= 7 else 0.
+                                self.rain_position = (2 * pan, 2 * (1 - abs(pan)), 0.)
                             self.env_t = time.monotonic()
                             self.stats["recv"] -= 1   # 不计入音效流量
                         except ValueError:
@@ -1139,6 +1160,11 @@ class Bridge:
         wx_age = (time.monotonic() - self.wx_t) if self.wx_t else 1e9
         wx_fresh = wx_age < 3.0
 
+        if ws.busy and ws.is_weather:
+            target = (0.0, 2.0, 0.0) if ws.weather_kind == "above" else self.rain_position
+            blend = 1.0 - math.exp(-dt / 0.10)
+            ws.pos = tuple(v + (t - v) * blend for v, t in zip(ws.pos, target))
+
         if wx_fresh and self.wx_raining:
             if not (ws.busy and ws.is_weather):
                 self._start_weather_slot()
@@ -1237,6 +1263,8 @@ class Bridge:
             report_t = time.perf_counter()
             buf_fail = 0           # 连续取缓冲失败次数，判定端点是否已死
             while self.running:
+                client = self.meter_client
+                meter = self.gui_meter if client and time.monotonic() < client[1] else self.output_meter
                 # 收新事件（非阻塞，最多一次处理 32 个）
                 for _ in range(32):
                     try:
@@ -1478,8 +1506,8 @@ class Bridge:
                        ctypes.c_float(s.pos[2]))
                     fn(s.obj, 8, HRESULT, ctypes.c_float)(
                        s.obj, ctypes.c_float(1.0))
-                    if self.output_meter is not None:
-                        self.output_meter.measure("obj%d" % slot_index, buf.value, nsamp,
+                    if meter is not None:
+                        meter.measure("obj%d" % slot_index, buf.value, nsamp,
                                                   s.pos if pos_hr >= 0 else None)
 
                 # ---- 混响 -> 11 路静态床 ----
@@ -1525,14 +1553,14 @@ class Bridge:
                             ctypes.memmove(ebuf.value, a.buffer_info()[0], cnt * 4)
                             if cnt < total:
                                 ctypes.memset(ebuf.value + cnt * 4, 0, (total - cnt) * 4)
-                        if self.output_meter is not None:
-                            self.output_meter.measure(key, ebuf.value, total)
+                        if meter is not None:
+                            meter.measure(key, ebuf.value, total)
 
                 end_hr = fn(r.pStream, 9, HRESULT)(r.pStream)
                 if end_hr < 0:
                     raise StreamLost("EndUpdating hr=%s" % hx(end_hr))
-                if self.output_meter is not None:
-                    self.output_meter.submitted(n)
+                if meter is not None:
+                    meter.submitted(n)
                 self.frames += n
 
                 now = time.perf_counter()
