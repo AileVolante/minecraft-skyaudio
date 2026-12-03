@@ -1,4 +1,4 @@
-耳听八方 Sky Audio · Windows Beta 测试版
+耳听八方 Sky Audio · Windows 候选测试版
 
 本包适用于 Minecraft Java 26.3、Fabric Loader 0.20.1 和 Windows 空间音频。使用现有游戏资源，声音资源目录默认为 %APPDATA%\.minecraft\assets。先在 Windows 选择支持的空间音频输出。
 

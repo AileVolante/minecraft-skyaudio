@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/AileVolante/minecraft-skyaudio/releases/tag/v0.1.6-beta">下载 Windows Beta 版</a></strong> · <a href="#安装">安装</a> · <a href="#进游戏试一试">进游戏试一试</a> · <a href="#架构">架构</a> · <a href="#常见问题">常见问题</a> · <a href="#致谢">致谢</a>
+  <strong><a href="https://github.com/AileVolante/minecraft-skyaudio/releases/tag/v0.1.6-rc1">下载 Windows 候选版</a></strong> · <a href="#安装">安装</a> · <a href="#进游戏试一试">进游戏试一试</a> · <a href="#架构">架构</a> · <a href="#常见问题">常见问题</a> · <a href="#致谢">致谢</a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
 | Minecraft Java 26.3 | Fabric Loader 0.20.1 | Python 3.11、FFmpeg | Windows 空间音频，已在物理 5.1.4 系统验证 |
 
 1. **选好输出设备。** 将电脑通过 HDMI 接到支持 Atmos 的功放，在 Windows 声音设置里为这个输出选择 **Dolby Atmos for home theater**。
-2. **安装 Windows 包。** 装好 Python 3.11 和 FFmpeg，关闭游戏。从 [0.1.6 Beta 发布页](https://github.com/AileVolante/minecraft-skyaudio/releases/tag/v0.1.6-beta) 下载 `sky-audio-windows-0.1.6-beta.zip`，把包里的 `mods`、`config`、`sky-audio-native` 合并到启动器为该实例指定的游戏目录。升级前请按[安装说明](sky-audio-mod/安装说明.txt)备份旧文件。
+2. **安装 Windows 包。** 装好 Python 3.11 和 FFmpeg，关闭游戏。从 [0.1.6 RC1 发布页](https://github.com/AileVolante/minecraft-skyaudio/releases/tag/v0.1.6-rc1) 下载 `sky-audio-windows-0.1.6-rc1.zip`，把包里的 `mods`、`config`、`sky-audio-native` 合并到启动器为该实例指定的游戏目录。升级前请按[安装说明](sky-audio-mod/安装说明.txt)备份旧文件。
 3. **进世界确认。** 用 Fabric 启动游戏，进入单人世界。打开游戏目录下的 `sky-audio-native/bridge_game.log`，看到 `Atmos stream started` 就表示空间音频流已启动。
 
 **AI 辅助安装**　可以把[安装说明](sky-audio-mod/安装说明.txt)发给 AI 助手，请它带你找到当前游戏实例、检查 Python 和 FFmpeg，并从日志确认空间音频已启动。
@@ -64,9 +64,9 @@
 
 先检查 Windows 当前选中的 HDMI 输出和空间音效，再看桥接器日志。如果没有启动记录，运行 `py -V` 和 `ffmpeg -version` 检查依赖。安装说明也列出了手动指定 Python 路径的方法。
 
-**这个Beta 版验证到了哪一步？**
+**这个候选版验证到了哪一步？**
 
-已在一台 Windows 机器上完成独立安装、进入世界和 Atmos 输出验证。第二台机器的首次安装、自然落雷的方向听感仍待复核，雷鸣与击中声叠加时也可能出现较高峰值。[Beta 版验证记录](https://github.com/AileVolante/minecraft-skyaudio/releases/tag/v0.1.6-beta)
+已在一台 Windows 机器上完成独立安装、进入世界和 Atmos 输出验证。第二台机器的首次安装、自然落雷的方向听感仍待复核，雷鸣与击中声叠加时也可能出现较高峰值。[候选版验证记录](https://github.com/AileVolante/minecraft-skyaudio/releases/tag/v0.1.6-rc1)
 
 ## 从源码构建
 
@@ -76,7 +76,7 @@
 Push-Location sky-audio-mod
 .\gradlew.bat build
 Pop-Location
-py sky-audio-mod/package_windows.py sky-audio-mod/build/libs/sky-audio-mod-0.1.6-beta.jar
+py sky-audio-mod/package_windows.py sky-audio-mod/build/libs/sky-audio-mod-0.1.6.jar
 ```
 
 使用 [LGPL-3.0-only](LICENSE) 许可。本项目与 Mojang、Microsoft 和 Dolby 均无隶属关系。
