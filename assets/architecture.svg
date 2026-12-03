@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="902" viewBox="0 0 840 902" role="img" aria-labelledby="title desc" font-family="Segoe UI,Microsoft YaHei,sans-serif"><title id="title">Sky Audio 音频架构</title><desc id="desc">游戏事件经本机 UDP 送往桥接器。直达声送入动态对象，房间混响送入静态声道。未接管的声音继续由游戏播放。</desc><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L6 3L0 6" fill="none" stroke="#90cddd" stroke-width="1.5"/></marker></defs><rect width="840" height="902" rx="18" fill="#101b29"/>
+<text x="28" y="45" font-size="28" fill="#edf5fc" font-weight="650">Minecraft · Fabric 客户端</text>
+<rect x="28" y="66" width="382" height="127" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="48" y="100" font-size="23" fill="#8fd7ef" font-weight="650">声音事件</text>
+<text x="48" y="132" font-size="19" fill="#b9ccdc" font-weight="400">筛选方块、生物、天气等音效</text>
+<text x="48" y="158" font-size="19" fill="#b9ccdc" font-weight="400">读取资源路径、相对坐标和音高</text>
+<rect x="430" y="66" width="382" height="127" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="450" y="100" font-size="23" fill="#8fd7ef" font-weight="650">环境采样</text>
+<text x="450" y="132" font-size="19" fill="#b9ccdc" font-weight="400">沿声源方向检测方块遮挡</text>
+<text x="450" y="158" font-size="19" fill="#b9ccdc" font-weight="400">48 条房间射线，最多反射 3 次</text>
+<path d="M112 193v22" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="5 5"/>
+<rect x="28" y="218" width="382" height="69" rx="8" fill="#192633" stroke="#526372" stroke-dasharray="5 4"/>
+<text x="48" y="245" font-size="19" fill="#e1e9ed" font-weight="650">原版播放</text>
+<text x="48" y="270" font-size="19" fill="#b9ccdc" font-weight="400">未命中规则或桥接器失联时放行</text>
+<path d="M398 193v12h30v100" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M620 193v112" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="28" y="308" width="784" height="100" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="48" y="342" font-size="23" fill="#8fd7ef" font-weight="650">本机 UDP · 游戏传输事件和环境参数</text>
+<text x="48" y="374" font-size="19" fill="#b9ccdc" font-weight="400">传输声源与房间参数。循环声另发位置、遮挡更新和停止通知。</text>
+<path d="M420 408v27" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="28" y="438" width="784" height="107" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="48" y="472" font-size="23" fill="#8fd7ef" font-weight="650">Sky Audio 自研 Python 桥接器</text>
+<text x="48" y="504" font-size="19" fill="#b9ccdc" font-weight="400">从游戏资源读取并解码音效，按距离、遮挡和水深处理声音。</text>
+<path d="M420 545v15H219v22" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M420 545v15H621v22" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="28" y="585" width="382" height="117" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="48" y="619" font-size="23" fill="#8fd7ef" font-weight="650">直达声 → 动态音频对象</text>
+<text x="48" y="651" font-size="19" fill="#b9ccdc" font-weight="400">每个活动声源带有三维坐标</text>
+<text x="48" y="677" font-size="19" fill="#b9ccdc" font-weight="400">保留木块、脚步和雷声的方向</text>
+<rect x="430" y="585" width="382" height="117" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="450" y="619" font-size="23" fill="#99dfc6" font-weight="650">混响尾音 → 静态声道</text>
+<text x="450" y="651" font-size="19" fill="#b9ccdc" font-weight="400">根据房间开阔度和材质调节衰减</text>
+<text x="450" y="677" font-size="19" fill="#b9ccdc" font-weight="400">反馈延迟网络（FDN）生成尾音</text>
+<path d="M219 702v16h201v21" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M621 702v16H420v21" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="28" y="742" width="784" height="92" rx="9" fill="#182c3f" stroke="#36546b"/>
+<text x="48" y="776" font-size="23" fill="#8fd7ef" font-weight="650">Windows Spatial Audio</text>
+<text x="48" y="808" font-size="19" fill="#b9ccdc" font-weight="400">渲染动态对象和多声道混响，交给所选的家庭影院输出设备。</text>
+<path d="M420 834v22" fill="none" stroke="#90cddd" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="218" y="883" font-size="26" fill="#eef5fc" font-weight="650">HDMI → 带天空声道的音响系统</text>
+</svg>

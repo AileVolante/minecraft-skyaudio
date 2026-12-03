@@ -14,7 +14,7 @@ with ZipFile(args.jar) as jar:
         parser.error("Expected the Sky Audio mod")
     version = metadata["version"]
 
-target = args.jar.parent / f"sky-audio-windows-{version}-rc1.zip"
+target = args.jar.parent / f"sky-audio-windows-{version}.zip"
 with ZipFile(target, "w", ZIP_DEFLATED) as bundle:
     bundle.write(args.jar, f"mods/sky-audio-mod-{version}.jar")
     for module in ("atmos_bridge", "atmos_renderer", "atmos_reverb", "mc_sound_provider"):
