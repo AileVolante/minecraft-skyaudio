@@ -42,8 +42,32 @@ public final class BridgeLauncher {
 
     private BridgeLauncher() { }
 
+    private static void installRuntime() throws java.io.IOException {
+        Path folder = gameDir().resolve("sky-audio-native").toAbsolutePath().normalize();
+        try (var raw = BridgeLauncher.class.getResourceAsStream("/skyaudio/runtime.zip")) {
+            if (raw == null) return;
+            try (var zip = new java.util.zip.ZipInputStream(raw)) {
+                for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                    Path target = folder.resolve(entry.getName()).normalize();
+                    if (!target.startsWith(folder)) throw new java.io.IOException("Invalid runtime path");
+                    if (entry.isDirectory()) continue;
+                    Files.createDirectories(target.getParent());
+                    Path temp = Files.createTempFile(target.getParent(), ".skyaudio-", ".tmp");
+                    try {
+                        Files.copy(zip, temp, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        if (!Files.exists(target) || Files.mismatch(temp, target) != -1) {
+                            Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    } finally { Files.deleteIfExists(temp); }
+                }
+            }
+        }
+    }
+
     /** 游戏启动时调用。已有实例在跑就不重复拉起。 */
     public static void start(SkyAudioConfig cfg) {
+        try { installRuntime(); }
+        catch (java.io.IOException error) { System.err.println("[SkyAudio] runtime install: " + error); }
         if (!cfg.autoStartBridge) return;
         if (proc != null && proc.isAlive()) return;
 

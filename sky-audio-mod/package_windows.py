@@ -1,6 +1,7 @@
 """Build a clean-install Windows ZIP from a built Fabric jar."""
 import argparse
 import json
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -17,8 +18,10 @@ with ZipFile(args.jar) as jar:
 target = args.jar.parent / f"sky-audio-windows-{version}.zip"
 with ZipFile(target, "w", ZIP_DEFLATED) as bundle:
     bundle.write(args.jar, f"mods/sky-audio-mod-{version}.jar")
-    for module in ("atmos_bridge", "atmos_renderer", "atmos_reverb", "mc_sound_provider", "speaker_meter", "channel_monitor"):
-        bundle.write(root / "sky-audio-native" / f"{module}.py", f"sky-audio-native/{module}.py")
+    with ZipFile(args.jar) as jar, ZipFile(BytesIO(jar.read("skyaudio/runtime.zip"))) as runtime:
+        for name in runtime.namelist():
+            if not name.endswith("/"):
+                bundle.writestr("sky-audio-native/" + name, runtime.read(name))
     bundle.writestr("config/skyaudio.properties",
                     "emitAtmosEvents=true\nautoStartBridge=true\nbridgePython=py\n"
                     "muteOriginal=true\nemitterDebugLog=false\n")

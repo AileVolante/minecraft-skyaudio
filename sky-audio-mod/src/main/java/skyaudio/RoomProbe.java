@@ -60,6 +60,8 @@ public final class RoomProbe {
     private static float envRain = 0.50f;
 
     private static int tickCount;
+    private static Vec3 previousFlightPosition;
+    private static LocalPlayer previousFlyer;
     private static long lastLog;
 
     private RoomProbe() { }
@@ -71,7 +73,7 @@ public final class RoomProbe {
     /** 由 MinecraftTickMixin 每 tick 调一次（客户端主线程）。 */
     public static void tick() {
         SkyAudioConfig cfg = SkyAudioMod.getConfig();
-        if (cfg == null || !cfg.roomProbe) return;
+        if (cfg == null) return;
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
@@ -83,6 +85,22 @@ public final class RoomProbe {
         // 头顶能见到天空时补事件），但天还在下雨。桥接器靠事件判雨停，
         // 就会在洞里反复把雨声关掉；靠 isRaining() 才是事实。
         tickCount++;
+        boolean flying = p.getAbilities().flying || p.isFallFlying();
+        Vec3 position = p.position();
+        Vec3 motion = previousFlyer == p && previousFlightPosition != null
+                ? position.subtract(previousFlightPosition) : Vec3.ZERO;
+        double speed = motion.length() * 20;
+        previousFlightPosition = position;
+        previousFlyer = p;
+        // Ignore small downward steps and use physical velocity for gravity-driven falls.
+        boolean airborne = !p.onGround() && !p.isInWater() && !p.isInLava()
+                && !p.onClimbable() && !p.isPassenger();
+        double descent = -20.0 * p.getDeltaMovement().y;
+        // A normal jump falls about 1.25 blocks from its apex. Blend in only on longer drops.
+        double fallWeight = Math.clamp(p.fallDistance - 2.0, 0.0, 1.0);
+        double fallWind = airborne ? fallWeight * Math.max(0, descent - 4.0) : 0;
+        AtmosEventSender.sendFlightSpeed(flying ? speed : fallWind, p, motion);
+        if (!cfg.roomProbe) return;
         if ((tickCount % 20) == 0) {
             try {
                 AtmosEventSender.sendWeather(lvl.isRaining(), lvl.getRainLevel(1.0f));

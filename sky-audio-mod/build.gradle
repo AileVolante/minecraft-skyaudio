@@ -4,7 +4,7 @@ plugins {
     id 'java'
 }
 
-version = '0.1.6-rc1-hotfix.1'
+version = '0.1.6-rc2'
 group = 'skyaudio'
 
 // 26.3 需要 Java 25
@@ -49,3 +49,21 @@ tasks.withType(Jar).configureEach {
         rename { "${it}_${project.name}" }
     }
 }
+
+def windFolder = file('../assets/local-flight-wind')
+def runtimeBundle = tasks.register('runtimeBundle', Zip) {
+    archiveFileName = 'runtime.zip'
+    destinationDirectory = layout.buildDirectory.dir('runtime')
+    from('../sky-audio-native') {
+        include 'atmos_bridge.py', 'atmos_renderer.py', 'atmos_reverb.py', 'mc_sound_provider.py',
+                'audio_ab.py', 'flight_wind.py', 'channel_monitor.py', 'speaker_meter.py',
+                'interactive_atmos.py', 'room.py', 'RUN-INTERACTIVE.bat', '试听切换.cmd', '通道电平.cmd'
+    }
+    from(windFolder) { include 'wind.mp3', 'whistling-wind.mp3'; into 'wind-assets' }
+    doFirst {
+        ['wind.mp3', 'whistling-wind.mp3'].each { name ->
+            if (!new File(windFolder, name).isFile()) throw new GradleException("Missing wind asset: " + name)
+        }
+    }
+}
+processResources { from(runtimeBundle) { into 'skyaudio' } }

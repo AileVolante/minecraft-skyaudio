@@ -109,11 +109,12 @@ public final class AtmosEventSender {
                         probe.receive(pong);
                         String s = new String(pong.getData(), 0, pong.getLength(),
                                               StandardCharsets.US_ASCII).trim();
-                        if (s.startsWith("SKYA_PONG")) lastPong = System.currentTimeMillis();
+                        if (s.equals("SKYA_PONG")) lastPong = System.currentTimeMillis();
+                        else if (s.equals("SKYA_VANILLA")) lastPong = 0;
                     } catch (Throwable ignored) {
                         // 超时/未监听都走这里，正常路径，不打印
                     }
-                    try { Thread.sleep(2000); } catch (InterruptedException e) { return; }
+                    try { Thread.sleep(250); } catch (InterruptedException e) { return; }
                 }
             } catch (Throwable e) {
                 System.err.println("[SkyAudio] 存活探测启动失败: " + e.getMessage());
@@ -291,6 +292,19 @@ public final class AtmosEventSender {
      * 事件就彻底停了——但雨还在下。桥接器把它当成"雨停"，于是洞里的雨声
      * 反复被关掉、走到洞口又重新起播，听感就是"某个点突然变大"。
      */
+    public static void sendFlightSpeed(double speed, LocalPlayer player, net.minecraft.world.phys.Vec3 motion) {
+        if (!enabled || socket == null) return;
+        double[] v = toListenerSpace(player, player.getX() + motion.x,
+                player.getEyeY() + motion.y, player.getZ() + motion.z);
+        byte[] bytes = ("SKYA_FLIGHT|" + speed + "|" + v[0] + "|" + v[1] + "|" + v[2])
+                .getBytes(StandardCharsets.US_ASCII);
+        try {
+            synchronized (AtmosEventSender.class) {
+                socket.send(new DatagramPacket(bytes, bytes.length, target, port));
+            }
+        } catch (java.io.IOException ignored) { }
+    }
+
     public static void sendWeather(boolean raining, float rainLevel) {
         if (!enabled || socket == null) return;
         try {

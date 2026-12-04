@@ -19,6 +19,7 @@ changelog: 见仓库根 CHANGELOG.md
   python atmos_bridge.py                 # 监听 127.0.0.1:39731
   python atmos_bridge.py --port 39731 --dyn 16 --verbose
 """
+from flight_wind import FlightWind
 import argparse
 import json
 import atexit
@@ -197,6 +198,9 @@ class Bridge:
         # ---- 几何驱动（mod 侧 SKYA_ENV 报文）----
         self.probe_on = probe    # False: 忽略探针，只用手动房间预设
         self.env = None          # (t60, cutoff, mfp, open)
+        self.wind = FlightWind(os.path.join(os.path.dirname(__file__), "wind-assets"))
+        self.wind_update = (0.0, 0.0, None)
+        self.vanilla = False
         self.rain_position = (0.0, 2.0, 0.0)
         self.env_rain = None      # 可见淋雨面占比 0..1（None=老版 mod 没这字段）
         self.env_t = 0.0         # 最近一次收到的时间戳（monotonic）
@@ -306,7 +310,7 @@ class Bridge:
         while self.running:
             try:
                 n, addr = self.udp.recvfrom_into(buf)
-            except socket.timeout:
+            except (socket.timeout, ConnectionResetError):
                 continue
             except Exception as e:
                 print("[Bridge] UDP error: %s" % e); F()
@@ -318,6 +322,15 @@ class Bridge:
                     self.meter_client = (addr, time.monotonic() + 3)
                     self.stats["recv"] -= 1
                     continue
+                if line in ("SKYA_AB|A", "SKYA_AB|B", "SKYA_AB|?") and addr[0] == "127.0.0.1":
+                    if line.endswith("|A") and not self.vanilla:
+                        self.vanilla = True
+                        self.wind_update = (0.0, 0.0, None)
+                        self.events.put({"type": "stop", "all": True})
+                    elif line.endswith("|B"):
+                        self.vanilla = False
+                    self.udp.sendto(b"SKYA_AB|A" if self.vanilla else b"SKYA_AB|B", addr)
+                    continue
                 if line == "SKYA_PING":
                     # 存活探测：mod 每 2s 发一次，立刻回 PONG。
                     # 这是"桥接器挂了就别静音原声"的判据——UDP 单向发送在
@@ -325,13 +338,24 @@ class Bridge:
                     # 于是照旧静音原声，玩家听到的是"方块破坏和脚步全部消失"。
                     self.stats["recv"] -= 1     # 探测包不计入音效流量
                     try:
-                        self.udp.sendto(b"SKYA_PONG", addr)
+                        self.udp.sendto(b"SKYA_VANILLA" if self.vanilla else b"SKYA_PONG", addr)
                     except Exception:
                         pass
+                    continue
+                if self.vanilla:
                     continue
                 dbg("RAW %s" % line[:300])
                 # 控制报文：SKYA_ROOM|small / SKYA_ROOM|large
                 # 单独走一条，不参与音效解析（音效报文才带坐标）。
+                if line.startswith("SKYA_FLIGHT|"):
+                    fields = line.split("|")
+                    try:
+                        direction = tuple(map(float, fields[2:5])) if len(fields) >= 5 else None
+                        self.wind_update = (float(fields[1]), time.monotonic(), direction)
+                    except ValueError:
+                        continue
+                    self.stats["recv"] -= 1
+                    continue
                 if line.startswith("SKYA_ENV|"):
                     # 第 12 段：听者所在空间的声学参数（5 Hz）。第 6 字段 rain 是
                     # 可见淋雨面占比（0=四周全是淋不到雨的墙，1=旷野），雨声强度用它。
@@ -483,7 +507,7 @@ class Bridge:
         SPTLAUDCLNT_E_OBJECT_NOT_AVAILABLE，实测踩过），所以由渲染循环
         在第一帧调用，而不是启动时调用。
         """
-        if not self.reverb_on:
+        if not self.reverb_on and not self.wind.tracks:
             print("[Bridge] reverb off (--no-reverb / SKYA_REVERB=0)"); F()
             return
         for key in BED_KEYS:
@@ -495,6 +519,8 @@ class Bridge:
                 print("[Bridge] bed %s 激活失败 %s（跳过）" % (key, hx(hr))); F()
                 continue
             self.beds.append((key, obj))
+        if not self.reverb_on:
+            return
         if len(self.beds) < 6:
             # 端点没给够床位（不同功放/驱动差异）时退回"无混响"，
             # 但已激活的床继续喂静音，避免流里出现未定义状态。
@@ -1311,7 +1337,7 @@ class Bridge:
 
                 # 静态床只能在 BeginUpdating..EndUpdating 之间激活（窗口外
                 # 返回 0x8889000B OBJECT_NOT_AVAILABLE），所以第一帧在这里做。
-                if self.reverb_on and not self.beds_tried:
+                if (self.reverb_on or self.wind.tracks) and not self.beds_tried:
                     self.beds_tried = True
                     self.init_beds(r)
                 self.apply_room_req()
@@ -1535,6 +1561,11 @@ class Bridge:
                         g = self.reverb_gain
                         arrs = [array("f", [v * g for v in tails[i]]) for i in range(4)]
                         self._last_tail = tails
+                    speed, received, direction = self.wind_update
+                    wind = self.wind.render(n, speed if time.monotonic()-received < 0.6 else 0, direction)
+                    if wind and meter is not None:
+                        for channel, samples in wind.items():
+                            meter.measure('wind_' + channel, samples.buffer_info()[0], len(samples))
                     for key, obj in self.beds:
                         ebuf = ctypes.c_void_p()
                         enb = ctypes.c_uint32()
@@ -1553,6 +1584,10 @@ class Bridge:
                             ctypes.memmove(ebuf.value, a.buffer_info()[0], cnt * 4)
                             if cnt < total:
                                 ctypes.memset(ebuf.value + cnt * 4, 0, (total - cnt) * 4)
+                        if wind and key in wind:
+                            dst = (ctypes.c_float * total).from_address(ebuf.value)
+                            for i in range(min(n, total)):
+                                dst[i] = max(-1.0, min(1.0, dst[i] + wind[key][i]))
                         if meter is not None:
                             meter.measure(key, ebuf.value, total)
 
